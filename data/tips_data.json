@@ -9,7 +9,7 @@
   "DFIP": "https://tools-blob.dimensional.com/etf/20261209/DFIP.csv",
   "LTPZ": "https://fund-ui.pimco.com/fund-detail-api/api/funds/72201R304/topTenHoldings/export?asOfDate=2026-12-09"
  },
- "generatedAt": "2026-12-11T02:33:06+00:00",
+ "generatedAt": "2026-12-11T02:41:56+00:00",
  "universe": [
   {
    "cusip": "912828V49",
