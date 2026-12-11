@@ -1,0 +1,70 @@
+# Weekly holdings refresh + GitHub Pages deploy.
+#
+# Monday 11:00 UTC (6am ET in winter, 7am in summer) and on demand from the
+# Actions tab ("Run workflow"): download STIP/TIP/DFIP/LTPZ holdings, rebuild
+# the page, commit the new data, and deploy docs/ to Pages. If any download or
+# data check fails, the run stops and the live page is left as it was.
+# A manual push that touches docs/ just redeploys the page.
+name: Refresh holdings
+
+on:
+  schedule:
+    - cron: '0 11 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['docs/**']
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download holdings
+        run: python3 fetch_direct.py
+      - name: Build data (stops on bad data)
+        run: python3 build_data.py
+      - name: Build page
+        run: python3 make_dashboard.py
+      - name: Commit new data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data docs dist
+          if git diff --cached --quiet; then
+            echo "No new holdings since the last run."
+          else
+            git commit -m "Refresh holdings ($(python3 -c 'import json;print(max(json.load(open("data/tips_data.json"))["asOf"].values()))'))"
+            git push
+          fi
+
+  deploy:
+    needs: refresh
+    if: always() && (needs.refresh.result == 'success' || needs.refresh.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: deployment
+        uses: actions/deploy-pages@v4

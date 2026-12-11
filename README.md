@@ -6,6 +6,14 @@ maturity. Live page: https://aresfc-org.github.io/tips-allocator/
 
 ## Refresh the data
 
+A GitHub Action (`.github/workflows/refresh.yml`) refreshes the holdings and
+redeploys the page every Monday at 11:00 UTC. To refresh on demand, open the
+repo's **Actions** tab → **Refresh holdings** → **Run workflow**. If a download
+or data check fails, the run stops, the live page stays as it was, and GitHub
+emails a failure notice.
+
+To refresh from your own machine instead:
+
 ```bash
 python3 fetch_direct.py && python3 build_data.py && python3 make_dashboard.py
 git add -A && git commit -m "Refresh holdings" && git push

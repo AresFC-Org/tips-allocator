@@ -84,6 +84,14 @@ def main():
         funds[tk] = dict(FUNDS[tk], holdings=h)
         checks[tk] = {'nHoldings': len(h), 'bondWeightBeforeNormalize': round(tot / unit, 5), 'missingFromUniverse': missing}
 
+    # Stop before writing if a fund looks wrong: engine and the page need every
+    # held CUSIP in the universe, and a near-empty fund means a source changed.
+    problems = [f'{tk}: holds {c["missingFromUniverse"]} not in TIP/STIP universe' for tk, c in checks.items() if c['missingFromUniverse']]
+    problems += [f'{tk}: only {c["nHoldings"]} bonds' for tk, c in checks.items() if c['nHoldings'] < 5]
+    problems += [f'{tk}: bonds are only {c["bondWeightBeforeNormalize"]:.1%} of the fund' for tk, c in checks.items() if c['bondWeightBeforeNormalize'] < 0.85]
+    if problems:
+        sys.exit('not writing tips_data.json:\n  ' + '\n  '.join(problems))
+
     out = {
         'asOf': {'STIP': stip_m.get('asOf'), 'TIP': tip_m.get('asOf'), 'DFIP': dfip_m.get('asOf'), 'LTPZ': ltpz_m.get('asOf')},
         'sources': {'DFIP': dfip_m.get('url'), 'LTPZ': ltpz_m.get('url')},
